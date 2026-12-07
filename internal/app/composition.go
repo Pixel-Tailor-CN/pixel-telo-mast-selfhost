@@ -16,6 +16,7 @@ import (
 
 type CompositionOptions struct {
 	Repository      port.QueryRepository
+	IdentityReader  httpapi.IdentityReader
 	ProviderSources []provider.SourceConfig
 	QueryOptions    service.Options
 	Token           []byte
@@ -61,6 +62,7 @@ func compose(options CompositionOptions) (*Composition, error) {
 	}
 	handler := &httpapi.Handler{
 		Service:        query,
+		IdentityReader: options.IdentityReader,
 		Headers:        security.ServerHeaders{Version: options.Version, APIVersion: "2", InstanceID: options.InstanceID},
 		Token:          options.Token,
 		Limiter:        limiter,

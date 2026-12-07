@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,6 +58,17 @@ func TestBuildRestoresBaselineAndQueryUsesIt(t *testing.T) {
 	}
 	if result.Record == nil || result.Record.Tag != "integration" || result.Record.Source != "sogou" {
 		t.Fatalf("baseline result = %+v", result.Record)
+	}
+	if got := application.handler.Capabilities; len(got) != 3 || got[2] != "baseline" {
+		t.Fatalf("capabilities = %#v, want baseline included", got)
+	}
+
+	identityQuery := serve(application.server.Handler, "POST", "/api/v2/query", `{"number":"95588","sources":["sogou"]}`, true, []byte("test-token"))
+	if identityQuery.Code != 200 {
+		t.Fatalf("short identity query status = %d, body = %s", identityQuery.Code, identityQuery.Body.String())
+	}
+	if got := identityQuery.Body.String(); got == "" || !containsAll(got, `"phone":"95588"`, `"is_spam":false`, `"tag":"工商银行"`, `"source":"pixel_text_hub"`) {
+		t.Fatalf("identity query body = %s", got)
 	}
 }
 
@@ -130,7 +142,8 @@ func writeIntegrationBaseline(t *testing.T, path string) {
         CREATE TABLE spam_numbers (phone_number TEXT NOT NULL, tag TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(phone_number));
         CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         INSERT INTO metadata(key, value) VALUES ('version', '20260807000000');
-        INSERT INTO spam_numbers(phone_number, tag, source) VALUES ('13800138000', 'integration', 'sogou')`)
+        INSERT INTO spam_numbers(phone_number, tag, source) VALUES ('13800138000', 'integration', 'sogou');
+        INSERT INTO spam_numbers(phone_number, tag, source) VALUES ('95588', '工商银行', 'pixel_text_hub')`)
 	if err != nil {
 		db.Close()
 		t.Fatal(err)
@@ -138,4 +151,13 @@ func writeIntegrationBaseline(t *testing.T, path string) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func containsAll(body string, parts ...string) bool {
+	for _, p := range parts {
+		if !strings.Contains(body, p) {
+			return false
+		}
+	}
+	return true
 }

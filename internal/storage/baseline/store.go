@@ -104,11 +104,25 @@ func (s *Store) ActivePath() string {
 	return s.active.path
 }
 
+const identityProfileSource = "pixel_text_hub"
+
 func (s *Store) ListByPhone(ctx context.Context, phone string) ([]*domain.Record, error) {
 	return s.list(ctx, `
         SELECT phone_number, tag, source
         FROM spam_numbers
         WHERE phone_number = ?`, []any{phone})
+}
+
+// FindIdentityProfile 读取官方离线库中的权威机构身份记录（非骚扰）。
+func (s *Store) FindIdentityProfile(ctx context.Context, phone string) (*domain.Record, error) {
+	records, err := s.list(ctx, `
+        SELECT phone_number, tag, source
+        FROM spam_numbers
+        WHERE phone_number = ? AND source = ?`, []any{phone, identityProfileSource})
+	if err != nil {
+		return nil, err
+	}
+	return records[0], nil
 }
 
 func (s *Store) ListByPhoneAndSources(ctx context.Context, phone string, sources []string) ([]*domain.Record, error) {
@@ -144,6 +158,9 @@ func (s *Store) list(ctx context.Context, query string, arguments []any) ([]*dom
 		record := &domain.Record{Confidence: 100, HitCount: 1}
 		if err := rows.Scan(&record.PhoneNumber, &record.Tag, &record.Source); err != nil {
 			return nil, fmt.Errorf("scan baseline record: %w", err)
+		}
+		if record.Source == identityProfileSource {
+			record.Confidence = 0
 		}
 		records = append(records, record)
 	}

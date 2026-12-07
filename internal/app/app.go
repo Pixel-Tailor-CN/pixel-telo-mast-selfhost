@@ -108,15 +108,20 @@ func Build(options Options) (*App, error) {
 			spki = pin
 		}
 	}
+	capabilities := []string{"query_v2", "spki_pairing"}
+	if options.Config.Baseline.Enabled {
+		capabilities = append(capabilities, "baseline")
+	}
 	composition, err := compose(CompositionOptions{
 		Repository:      overlay,
+		IdentityReader:  baseStore,
 		ProviderSources: providerSources(options.Config),
 		QueryOptions:    service.Options{QueryTimeout: options.Config.Query.Timeout.Std(), DefaultSources: options.Config.Upstream.ProviderIDs},
 		Token:           options.Token,
 		Version:         options.Version,
 		Commit:          options.Commit,
 		InstanceID:      options.InstanceID,
-		Capabilities:    []string{"query_v2", "spki_pairing"},
+		Capabilities:    capabilities,
 		PairingURL:      options.Config.TLS.PublicURL,
 		PairingSPKI:     spki,
 		RateLimit: RateLimitOptions{

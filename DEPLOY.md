@@ -434,7 +434,7 @@ curl -k --fail --show-error \
   https://mast.example.com:8443/api/v2/query
 ```
 
-除公开首页 `GET /` 和 `GET /api/health` 外，所有接口都必须携带 Bearer Token。查询接口另外受实例限流。
+除公开首页 `GET /` 和 `GET /api/health` 外，所有接口都必须携带 Bearer Token。查询接口另外受实例限流，支持 3–20 位规范化号码（含 `95588`、`10086` 等特服短号）。当 `baseline.enabled=true` 时，`/api/selfhost/v1/info` 的 `capabilities` 会额外声明 `"baseline"`，并在 `/api/v2/query` 中优先返回 baseline 内的 `pixel_text_hub` 机构身份（`is_spam=false`）后再执行缓存与上游查询。
 
 ## 12. 防火墙与安全加固
 

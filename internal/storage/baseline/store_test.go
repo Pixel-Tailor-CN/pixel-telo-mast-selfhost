@@ -34,6 +34,30 @@ func TestStoreLoadsReadOnlyBaseline(t *testing.T) {
 	}
 }
 
+func TestStoreMapsPixelTextHubAsNonSpamIdentity(t *testing.T) {
+	path := createBaselineDatabase(t, "20260801000000", "95588", "工商银行", "pixel_text_hub")
+	store := NewStore()
+	if err := store.Replace(path); err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	identity, err := store.FindIdentityProfile(context.Background(), "95588")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if identity.Tag != "工商银行" || identity.Source != "pixel_text_hub" || identity.Confidence != 0 || identity.IsSpam() {
+		t.Fatalf("identity = %+v", identity)
+	}
+	records, err := store.ListByPhone(context.Background(), "95588")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 1 || records[0].Confidence != 0 || records[0].IsSpam() {
+		t.Fatalf("records = %#v", records)
+	}
+}
+
 func TestStoreCloseIsTerminalDuringReplace(t *testing.T) {
 	store := NewStore()
 	candidateDB, err := sql.Open("sqlite", ":memory:")

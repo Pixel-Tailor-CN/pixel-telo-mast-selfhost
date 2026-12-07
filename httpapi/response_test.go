@@ -30,3 +30,24 @@ func TestMakeQueryResponseMapsPhoneData(t *testing.T) {
 		t.Fatalf("data = %#v", response.Data)
 	}
 }
+
+func TestNormalizeQueryPhoneSupportsShortCodesAndFormatting(t *testing.T) {
+	validCases := map[string]string{
+		"95588":             "95588",
+		"10086":             "10086",
+		"110":               "110",
+		"+86 138-0013-8000": "+8613800138000",
+		"＋８６（95533）\u200b":  "+8695533",
+	}
+	for raw, want := range validCases {
+		got, ok := normalizeQueryPhone(raw)
+		if !ok || got != want {
+			t.Fatalf("normalizeQueryPhone(%q) = (%q, %t), want (%q, true)", raw, got, ok, want)
+		}
+	}
+	for _, invalid := range []string{"", "12", "+12", "138+0000", "95588abc", "123456789012345678901"} {
+		if got, ok := normalizeQueryPhone(invalid); ok {
+			t.Fatalf("normalizeQueryPhone(%q) unexpectedly succeeded with %q", invalid, got)
+		}
+	}
+}
